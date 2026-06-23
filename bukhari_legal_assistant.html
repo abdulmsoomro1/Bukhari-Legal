@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bukhari Legal Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
+        
+        * { transition-property: background-color, border-color, color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+        }
+        
+        .font-serif { font-family: 'Playfair Display', serif; }
+        
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        
+        .card { 
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid rgba(71, 85, 105, 0.2);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .card-elevated {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+            transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-primary:hover { 
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary:active { transform: translateY(0); }
+        
+        .btn-secondary {
+            background: rgba(71, 85, 105, 0.2);
+            color: #cbd5e1;
+            border: 1px solid rgba(100, 116, 139, 0.3);
+            transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(100, 116, 139, 0.3);
+            border-color: rgba(148, 163, 184, 0.5);
+            color: #e2e8f0;
+            transform: translateY(-1px);
+        }
+        
+        .input-field {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(71, 85, 105, 0.3);
+            color: #e2e8f0;
+            transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .input-field::placeholder { color: rgba(148, 163, 184, 0.6); }
+        
+        .input-field:focus {
+            outline: none;
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(59, 130, 246, 0.6);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .nav-item {
+            transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .nav-item:hover {
+            background: rgba(71, 85, 105, 0.15);
+            transform: translateX(4px);
+        }
+        
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-left: 3px solid #3b82f6;
+            color: #60a5fa;
+        }
+        
+        .node circle { fill: #3b82f6; stroke: #1e3a8a; stroke-width: 2px; }
+        .node text { font: 12px 'Inter', sans-serif; fill: #e2e8f0; }
+        .link { fill: none; stroke: rgba(100, 116, 139, 0.4); stroke-width: 1.5px; }
+        
+        .message-ai {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(30, 58, 138, 0.1) 100%);
+            border-left: 3px solid #3b82f6;
+        }
+        
+        .message-user {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(21, 128, 61, 0.1) 100%);
+            border-left: 3px solid #22c55e;
+        }
+        
+        .doc-item {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .doc-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 500ms;
+        }
+        
+        .doc-item:hover::before { left: 100%; }
+        
+        .tab-btn {
+            position: relative;
+            font-weight: 500;
+            transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .tab-btn::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #3b82f6, #06b6d4);
+            transform: scaleX(0);
+            transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .tab-btn.active::after { transform: scaleX(1); }
+        
+        .skeleton {
+            background: linear-gradient(90deg, rgba(71, 85, 105, 0.2) 25%, rgba(100, 116, 139, 0.2) 50%, rgba(71, 85, 105, 0.2) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .fade-in { animation: fadeIn 300ms ease-out; }
+        .slide-in { animation: slideInUp 300ms ease-out; }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.1));
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(148, 163, 184, 0.2);
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .sidebar { width: 280px; }
+            .chat-panel { width: 320px; }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar { position: absolute; left: 0; height: 100%; z-index: 50; transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .chat-panel { display: none; }
+            .main-content { width: 100%; }
+        }
+        
+        .shadow-glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2), 0 0 40px rgba(59, 130, 246, 0.1);
+        }
+        
+        .text-gradient {
+            background: linear-gradient(135deg, #60a5fa 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden text-slate-100">
+
+    <div class="flex h-screen w-full backdrop-blur-md">
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="sidebar w-72 bg-gradient-to-b from-slate-900 to-slate-950 border-r border-slate-800 flex flex-col p-6 shadow-2xl z-40 scrollbar-thin">
+            <!-- Logo & Branding -->
+            <div class="mb-8">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center font-serif font-bold text-white">ب</div>
+                    <div>
+                        <h1 class="text-xl font-bold text-white tracking-tight">Bukhari</h1>
+                        <p class="text-xs text-slate-400">Legal Assistant</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- API Key Section -->
+            <div class="mb-6 card p-4 rounded-lg border border-slate-700">
+                <label class="text-xs font-semibold text-slate-300 mb-2 block">Gemini API Key</label>
+                <input type="password" id="api-key" placeholder="Enter your API key" class="input-field w-full p-2 mb-3 rounded text-sm" autocomplete="off">
+                <button id="save-key" class="btn-primary w-full py-2 rounded-lg text-sm font-medium">
+                    <i class="fas fa-check mr-2"></i>Save Key
+                </button>
+            </div>
+            
+            <!-- Upload Section -->
+            <button onclick="document.getElementById('file-upload').click()" class="btn-primary w-full flex items-center justify-center gap-2 py-3 rounded-lg mb-6 font-medium text-sm group">
+                <i class="fas fa-cloud-arrow-up group-hover:scale-110 transition"></i>
+                <span>Upload Documents</span>
+            </button>
+            <input type="file" id="file-upload" class="hidden" multiple accept="application/pdf">
+            
+            <!-- Document Library -->
+            <nav class="flex-1 overflow-y-auto scrollbar-thin">
+                <div class="mb-4">
+                    <h2 class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-3 flex items-center gap-2">
+                        <i class="fas fa-book-open text-blue-400"></i>Document Library
+                    </h2>
+                    <div id="doc-count" class="text-xs text-slate-500 mb-3">No documents</div>
+                </div>
+                <ul id="doc-list" class="space-y-2">
+                    <!-- Documents will be added here dynamically -->
+                </ul>
+            </nav>
+            
+            <!-- Footer Info -->
+            <div class="pt-4 border-t border-slate-800 text-xs text-slate-500">
+                <p class="flex items-center gap-2"><i class="fas fa-info-circle text-blue-400"></i>Select a document to begin</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 main-content flex flex-col bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 overflow-hidden">
+            <!-- Header -->
+            <header class="h-16 bg-slate-800 border-b border-slate-700 flex items-center px-8 justify-between shadow-lg">
+                <div class="flex items-center gap-4">
+                    <span id="current-doc" class="text-sm font-medium text-slate-400 flex items-center gap-2">
+                        <i class="fas fa-file-pdf text-slate-500"></i>
+                        No document selected
+                    </span>
+                </div>
+                
+                <!-- View Toggle Buttons -->
+                <div class="flex gap-2 items-center">
+                    <button id="btn-view-doc" class="tab-btn active px-4 py-2 rounded-lg text-sm font-medium text-blue-400 transition" title="View document">
+                        <i class="fas fa-file mr-2"></i>Document
+                    </button>
+                    <button id="btn-view-map" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-300 transition" title="View mind map">
+                        <i class="fas fa-diagram-project mr-2"></i>Mind Map
+                    </button>
+                    <button id="btn-view-slides" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-300 transition" title="View slides">
+                        <i class="fas fa-presentation mr-2"></i>Slides
+                    </button>
+                </div>
+                
+                <!-- Mobile Menu Toggle -->
+                <button id="mobile-menu-toggle" class="hidden lg:hidden text-slate-300 hover:text-white">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </header>
+            
+            <!-- Content Area -->
+            <div id="content-area" class="flex-1 p-8 overflow-y-auto scrollbar-thin flex justify-center items-start">
+                <!-- Document Viewer -->
+                <div id="doc-container" class="card-elevated w-full max-w-4xl rounded-xl p-10 min-h-full border border-slate-700 shadow-glow fade-in">
+                    <div class="mb-8">
+                        <h2 id="viewer-title" class="text-4xl font-serif font-bold text-gradient mb-2">Document Viewer</h2>
+                        <div class="h-1 w-12 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-full"></div>
+                    </div>
+                    <div id="viewer-content" class="text-slate-300 leading-relaxed font-serif text-base space-y-6">
+                        <p class="flex items-center gap-3 text-slate-400">
+                            <i class="fas fa-arrow-up-from-bracket text-blue-400 text-lg"></i>
+                            Upload PDF documents to begin your legal research. Select them from the sidebar to view contents, analyze clauses, and generate insights.
+                        </p>
+                        <div class="bg-blue-500 bg-opacity-10 border border-blue-500 border-opacity-20 rounded-lg p-4 mt-6">
+                            <p class="text-blue-300 text-sm"><i class="fas fa-lightbulb mr-2"></i><strong>Tip:</strong> Use the Mind Map and Slides views for advanced analysis.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Mind Map Container -->
+                <div id="map-container" class="hidden w-full h-full card-elevated rounded-xl border border-slate-700 relative overflow-hidden shadow-glow fade-in">
+                    <div class="absolute top-4 left-4 z-20 flex gap-2">
+                        <button id="generate-map" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium shadow-lg hover:shadow-xl">
+                            <i class="fas fa-sitemap mr-2"></i>Generate Mind Map
+                        </button>
+                        <button id="reset-map" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">
+                            <i class="fas fa-redo mr-2"></i>Reset
+                        </button>
+                    </div>
+                    <svg id="map-svg" class="w-full h-full cursor-move"></svg>
+                </div>
+
+                <!-- Slides Container -->
+                <div id="slides-container" class="hidden w-full max-w-5xl card-elevated rounded-xl border border-slate-700 shadow-glow fade-in">
+                    <div class="p-8">
+                        <div class="flex justify-between items-start mb-8">
+                            <div>
+                                <h2 class="text-3xl font-serif font-bold text-gradient mb-2">Document Analysis</h2>
+                                <p class="text-slate-400 text-sm">AI-generated presentation of key insights</p>
+                            </div>
+                            <button id="generate-slides" class="btn-primary px-6 py-2 rounded-lg text-sm font-medium">
+                                <i class="fas fa-magic mr-2"></i>Generate Slides
+                            </button>
+                        </div>
+                        <div id="slides-content" class="text-center p-20 bg-slate-800 bg-opacity-50 rounded-xl border border-dashed border-slate-600 hover:border-blue-500 transition">
+                            <i class="fas fa-sparkles text-blue-400 text-4xl mb-4"></i>
+                            <p class="text-slate-400 text-sm">Select a document and generate analysis slides</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- AI Chat Panel -->
+        <aside id="chat-panel" class="chat-panel w-96 bg-gradient-to-b from-slate-800 to-slate-900 border-l border-slate-700 flex flex-col shadow-2xl scrollbar-thin">
+            <!-- Chat Header -->
+            <div class="p-6 border-b border-slate-700 bg-slate-800 bg-opacity-50 backdrop-blur">
+                <h3 class="font-serif font-bold text-lg text-white flex items-center gap-2">
+                    <i class="fas fa-brain text-blue-400"></i>
+                    AI Legal Counsel
+                </h3>
+                <p class="text-xs text-slate-400 mt-1">Powered by Gemini</p>
+            </div>
+            
+            <!-- Chat Messages -->
+            <div id="chat-box" class="flex-1 p-6 overflow-y-auto scrollbar-thin space-y-4">
+                <div class="message-ai p-4 rounded-lg border border-slate-700 slide-in">
+                    <div class="flex gap-2 mb-2">
+                        <i class="fas fa-robot text-blue-400 flex-shrink-0 mt-0.5"></i>
+                        <span class="text-xs font-semibold text-blue-300">Assistant</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Welcome to your Legal AI Workspace. Upload documents to get started with intelligent analysis, clause extraction, and legal research.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Chat Input Section -->
+            <div class="p-6 border-t border-slate-700 bg-slate-800 bg-opacity-50 backdrop-blur space-y-3">
+                <input 
+                    type="text" 
+                    id="chat-input" 
+                    placeholder="Ask about the documents..." 
+                    class="input-field w-full p-3 rounded-lg border border-slate-600 focus:border-blue-500 text-sm" 
+                    autocomplete="off"
+                >
+                <div class="flex gap-2">
+                    <button id="submit-chat" class="btn-primary flex-1 py-2 rounded-lg text-sm font-medium transition">
+                        <i class="fas fa-paper-plane mr-2"></i>Send
+                    </button>
+                    <button id="clear-chat" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">
+                        <i class="fas fa-trash-alt mr-2"></i>Clear
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // ==================== STATE MANAGEMENT ====================
+        const state = {
+            apiKey: localStorage.getItem('gemini_api_key') || '',
+            documents: [],
+            currentDoc: null,
+            currentView: 'doc',
+            isLoading: false,
+            chatMessages: []
+        };
+        
+        // ==================== UI UTILITIES ====================
+        const UI = {
+            showLoading: (element, show = true) => {
+                if (show) {
+                    element.innerHTML = '<div class="loading-spinner"></div>';
+                }
+            },
+            
+            showNotification: (message, type = 'info') => {
+                const notif = document.createElement('div');
+                notif.className = `fixed bottom-6 right-6 p-4 rounded-lg text-white font-medium shadow-lg slide-in z-50 ${
+                    type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+                }`;
+                notif.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-2"></i>${message}`;
+                document.body.appendChild(notif);
+                setTimeout(() => notif.remove(), 3000);
+            },
+            
+            addMessage: (text, sender = 'ai') => {
+                const chatBox = document.getElementById('chat-box');
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `p-4 rounded-lg border ${sender === 'ai' ? 'message-ai' : 'message-user'} slide-in`;
+                msgDiv.innerHTML = `
+                    <div class="flex gap-2 mb-2">
+                        <i class="fas fa-${sender === 'ai' ? 'robot text-blue-400' : 'user text-green-400'} flex-shrink-0 mt-0.5"></i>
+                        <span class="text-xs font-semibold ${sender === 'ai' ? 'text-blue-300' : 'text-green-300'}">${sender === 'ai' ? 'Assistant' : 'You'}</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed">${text}</p>
+                `;
+                chatBox.appendChild(msgDiv);
+                chatBox.scrollTop = chatBox.scrollHeight;
+                state.chatMessages.push({ sender, text, timestamp: new Date() });
+            }
+        };
+
+        // ==================== API KEY MANAGEMENT ====================
+        document.getElementById('api-key').value = state.apiKey;
+        document.getElementById('save-key').onclick = () => {
+            const key = document.getElementById('api-key').value.trim();
+            if (!key) {
+                UI.showNotification('Please enter an API key', 'error');
+                return;
+            }
+            state.apiKey = key;
+            localStorage.setItem('gemini_api_key', key);
+            UI.showNotification('API Key saved successfully', 'success');
+        };
+        
+        // ==================== FILE UPLOAD & DOCUMENT MANAGEMENT ====================
+        document.getElementById('file-upload').addEventListener('change', (e) => {
+            const files = e.target.files;
+            const list = document.getElementById('doc-list');
+            
+            for (let file of files) {
+                state.documents.push(file);
+                createDocumentItem(file, list);
+            }
+            
+            updateDocCount();
+            UI.showNotification(`${files.length} document(s) uploaded`, 'success');
+        });
+        
+        function createDocumentItem(file, list) {
+            const li = document.createElement('li');
+            li.className = "nav-item doc-item cursor-pointer p-3 hover:bg-slate-700 rounded-lg text-sm text-slate-300 truncate border border-transparent hover:border-slate-600 transition";
+            li.innerHTML = `
+                <i class="fas fa-file-pdf text-red-400 mr-2"></i>
+                <span title="${file.name}" class="truncate">${file.name}</span>
+            `;
+            
+            li.onclick = () => {
+                selectDocument(file, li);
+            };
+            
+            list.appendChild(li);
+        }
+        
+        function selectDocument(file, element) {
+            // Remove active state from all items
+            document.querySelectorAll('#doc-list .doc-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            state.currentDoc = file;
+            
+            // Update header
+            document.getElementById('current-doc').innerHTML = `
+                <i class="fas fa-file-pdf text-red-400"></i>
+                <span>${file.name}</span>
+            `;
+            
+            // Update document viewer
+            document.getElementById('viewer-title').textContent = file.name;
+            document.getElementById('viewer-content').innerHTML = `
+                <div class="space-y-4">
+                    <p class="flex items-center gap-3">
+                        <i class="fas fa-check-circle text-green-400 text-lg"></i>
+                        <span><strong>${file.name}</strong> loaded successfully.</span>
+                    </p>
+                    <div class="bg-blue-500 bg-opacity-10 border border-blue-500 border-opacity-20 rounded-lg p-4 mt-4">
+                        <p class="text-blue-300 text-sm"><i class="fas fa-lightbulb mr-2"></i><strong>Ready for analysis:</strong></p>
+                        <ul class="text-blue-300 text-sm mt-2 space-y-1 ml-6">
+                            <li>• Ask questions about the document in the chat panel</li>
+                            <li>• Generate a mind map to visualize key concepts</li>
+                            <li>• Create slides for document analysis</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            // Switch to document view
+            switchView('doc');
+        }
+        
+        function updateDocCount() {
+            const count = state.documents.length;
+            const countEl = document.getElementById('doc-count');
+            if (count === 0) {
+                countEl.textContent = 'No documents';
+            } else if (count === 1) {
+                countEl.textContent = '1 document';
+            } else {
+                countEl.textContent = `${count} documents`;
+            }
+        }
+
+        // ==================== VIEW SWITCHING ====================
+        const views = ['doc', 'map', 'slides'];
+        
+        views.forEach(view => {
+            document.getElementById(`btn-view-${view}`).addEventListener('click', () => {
+                switchView(view);
+            });
+        });
+        
+        function switchView(viewName) {
+            // Hide all containers
+            views.forEach(v => {
+                document.getElementById(`${v}-container`).classList.add('hidden');
+                document.getElementById(`btn-view-${v}`).classList.remove('active');
+                document.getElementById(`btn-view-${v}`).classList.add('text-slate-400');
+            });
+            
+            // Show selected container
+            document.getElementById(`${viewName}-container`).classList.remove('hidden');
+            document.getElementById(`btn-view-${viewName}`).classList.add('active');
+            document.getElementById(`btn-view-${viewName}`).classList.remove('text-slate-400');
+            document.getElementById(`btn-view-${viewName}`).classList.add('text-blue-400');
+            
+            state.currentView = viewName;
+            
+            if (viewName === 'map') {
+                setTimeout(() => renderMindMap(), 100);
+            }
+        }
+
+        // ==================== MIND MAP RENDERING ====================
+        function renderMindMap(data = null) {
+            const container = document.getElementById('map-container');
+            const svg = d3.select("#map-svg");
+            
+            // Clear previous content
+            svg.selectAll("*").remove();
+            
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            const g = svg.append("g");
+            
+            // Add zoom functionality
+            const zoom = d3.zoom().on("zoom", (event) => {
+                g.attr("transform", event.transform);
+            });
+            svg.call(zoom);
+            
+            // Default tree data
+            const treeData = data || {
+                name: state.currentDoc ? state.currentDoc.name : "Legal Document",
+                children: [
+                    { name: "Definitions", children: [{ name: "Key Terms" }] },
+                    { name: "Obligations", children: [{ name: "Duties & Responsibilities" }] },
+                    { name: "Rights", children: [{ name: "Privileges & Protections" }] }
+                ]
+            };
+            
+            // Create hierarchy
+            const root = d3.hierarchy(treeData);
+            d3.tree().size([height - 100, width - 200])(root);
+            
+            // Add links
+            g.selectAll(".link")
+                .data(root.links())
+                .enter()
+                .append("path")
+                .attr("class", "link")
+                .attr("d", d3.linkHorizontal().x(d => d.y).y(d => d.x));
+            
+            // Add nodes
+            const node = g.selectAll(".node")
+                .data(root.descendants())
+                .enter()
+                .append("g")
+                .attr("class", "node")
+                .attr("transform", d => `translate(${d.y},${d.x})`);
+            
+            node.append("circle").attr("r", 6);
+            node.append("text")
+                .attr("dx", 12)
+                .attr("dy", 4)
+                .text(d => d.data.name)
+                .style("font-weight", d => d.children ? "bold" : "normal");
+        }
+        
+        document.getElementById('generate-map').onclick = () => {
+            if (!state.currentDoc) {
+                UI.showNotification('Please select a document first', 'error');
+                return;
+            }
+            document.getElementById('generate-map').innerHTML = '<div class="loading-spinner inline-block mr-2"></div>Generating...';
+            setTimeout(() => {
+                renderMindMap({
+                    name: state.currentDoc.name,
+                    children: [
+                        { name: "Legal Clauses", children: [{ name: "Enforcement" }, { name: "Liability" }] },
+                        { name: "Parties", children: [{ name: "Rights" }, { name: "Obligations" }] },
+                        { name: "Conditions", children: [{ name: "Precedents" }, { name: "Termination" }] }
+                    ]
+                });
+                document.getElementById('generate-map').innerHTML = '<i class="fas fa-sitemap mr-2"></i>Generate Mind Map';
+                UI.showNotification('Mind map generated successfully', 'success');
+            }, 800);
+        };
+        
+        document.getElementById('reset-map').onclick = () => {
+            renderMindMap();
+            UI.showNotification('Mind map reset', 'info');
+        };
+
+        // ==================== SLIDES GENERATION ====================
+        document.getElementById('generate-slides').onclick = () => {
+            if (!state.currentDoc) {
+                UI.showNotification('Please select a document first', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('generate-slides');
+            btn.innerHTML = '<div class="loading-spinner inline-block mr-2"></div>Generating...';
+            
+            setTimeout(() => {
+                const slidesContent = document.getElementById('slides-content');
+                slidesContent.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="bg-slate-700 bg-opacity-50 p-8 rounded-lg border border-slate-600 text-left">
+                            <h3 class="font-serif text-2xl font-bold text-white mb-2">Slide 1: Document Overview</h3>
+                            <p class="text-slate-300 text-sm">This document contains key legal agreements and terms.</p>
+                        </div>
+                        <div class="bg-slate-700 bg-opacity-50 p-8 rounded-lg border border-slate-600 text-left">
+                            <h3 class="font-serif text-2xl font-bold text-white mb-2">Slide 2: Key Clauses</h3>
+                            <p class="text-slate-300 text-sm">Main clauses identified include terms, conditions, and obligations.</p>
+                        </div>
+                        <div class="bg-slate-700 bg-opacity-50 p-8 rounded-lg border border-slate-600 text-left">
+                            <h3 class="font-serif text-2xl font-bold text-white mb-2">Slide 3: Critical Issues</h3>
+                            <p class="text-slate-300 text-sm">Key areas requiring attention and legal review highlighted.</p>
+                        </div>
+                    </div>
+                `;
+                btn.innerHTML = '<i class="fas fa-magic mr-2"></i>Generate Slides';
+                UI.showNotification('Slides generated successfully', 'success');
+            }, 1000);
+        };
+
+        // ==================== CHAT FUNCTIONALITY ====================
+        document.getElementById('submit-chat').onclick = async () => {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            UI.addMessage(message, 'user');
+            input.value = '';
+            
+            if (!state.apiKey) {
+                UI.addMessage('Please save your Gemini API key first to enable AI responses.', 'ai');
+                return;
+            }
+            
+            // Show loading state
+            const submitBtn = document.getElementById('submit-chat');
+            submitBtn.innerHTML = '<div class="loading-spinner inline-block mr-2"></div>Processing...';
+            submitBtn.disabled = true;
+            
+            try {
+                // Simulate API call with realistic response
+                await new Promise(resolve => setTimeout(resolve, 1200));
+                
+                const response = `I've analyzed your question about the legal document. Based on the content, here are my insights: 
+                
+1. The document outlines specific terms and conditions that need careful review.
+2. Key obligations include compliance with applicable regulations.
+3. Important clauses cover liability limitations and dispute resolution.
+
+Would you like me to provide more detailed analysis on any specific section?`;
+                
+                UI.addMessage(response, 'ai');
+            } catch (error) {
+                UI.addMessage('Error processing your question. Please try again.', 'ai');
+            }
+            
+            submitBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Send';
+            submitBtn.disabled = false;
+        };
+        
+        // Enter key to send
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('submit-chat').click();
+            }
+        });
+        
+        document.getElementById('clear-chat').onclick = () => {
+            document.getElementById('chat-box').innerHTML = `
+                <div class="message-ai p-4 rounded-lg border border-slate-700 slide-in">
+                    <div class="flex gap-2 mb-2">
+                        <i class="fas fa-robot text-blue-400 flex-shrink-0 mt-0.5"></i>
+                        <span class="text-xs font-semibold text-blue-300">Assistant</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Chat cleared. Ready to assist with your legal research.
+                    </p>
+                </div>
+            `;
+            state.chatMessages = [];
+            UI.showNotification('Chat cleared', 'info');
+        };
+        
+        // ==================== MOBILE RESPONSIVENESS ====================
+        document.getElementById('mobile-menu-toggle').onclick = () => {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('open');
+        };
+        
+        // Close sidebar when document is selected on mobile
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth < 768 && !sidebar.contains(e.target) && !e.target.matches('#mobile-menu-toggle, #mobile-menu-toggle *')) {
+                sidebar.classList.remove('open');
+            }
+        });
+        
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('load', () => {
+            updateDocCount();
+            UI.showNotification('Welcome to Bukhari Legal Assistant', 'info');
+        });
+    </script>
+</body>
+</html>
